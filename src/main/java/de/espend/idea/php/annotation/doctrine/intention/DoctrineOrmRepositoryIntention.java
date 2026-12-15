@@ -1,5 +1,6 @@
 package de.espend.idea.php.annotation.doctrine.intention;
 
+import consulo.navigation.NavigationRunner;
 import com.jetbrains.php.codeInsight.PhpCodeInsightUtil;
 import com.jetbrains.php.lang.PhpLanguage;
 import com.jetbrains.php.lang.documentation.phpdoc.parser.PhpDocElementTypes;
@@ -193,7 +194,7 @@ public class DoctrineOrmRepositoryIntention extends PsiElementBaseIntentionActio
         PsiFile newFile = newElement.getContainingFile();
         VirtualFile virtualFile = newFile != null ? newFile.getVirtualFile() : null;
         if (virtualFile != null) {
-            OpenFileDescriptorFactory.getInstance(project).builder(virtualFile).offset(0).build().navigate(true);
+            NavigationRunner.navigate(project, OpenFileDescriptorFactory.getInstance(project).builder(virtualFile).offset(0).build(), true);
         }
     }
 
