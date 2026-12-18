@@ -1,29 +1,5 @@
 package de.espend.idea.php.annotation.util;
 
-import consulo.language.psi.PsiModificationTracker;
-import consulo.language.psi.stub.StubIndexKey;
-import consulo.application.util.matcher.PlainPrefixMatcher;
-import consulo.codeEditor.Editor;
-import consulo.component.extension.ExtensionPointName;
-import consulo.project.Project;
-import consulo.util.dataholder.Key;
-import consulo.component.util.ModificationTracker;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.language.pattern.PlatformPatterns;
-import consulo.language.pattern.PsiElementPattern;
-import consulo.language.psi.*;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.application.util.CachedValue;
-import consulo.application.util.CachedValueProvider;
-import consulo.application.util.CachedValuesManager;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.ContainerUtil;
-import consulo.language.psi.stub.FileBasedIndex;
-import consulo.language.psi.stub.FileContent;
-import consulo.index.io.ID;
 import com.jetbrains.php.PhpIndex;
 import com.jetbrains.php.codeInsight.PhpCodeInsightUtil;
 import com.jetbrains.php.config.PhpLanguageFeature;
@@ -38,11 +14,47 @@ import com.jetbrains.php.lang.parser.PhpElementTypes;
 import com.jetbrains.php.lang.psi.PhpFile;
 import com.jetbrains.php.lang.psi.elements.*;
 import com.jetbrains.php.lang.psi.resolve.types.PhpType;
+import consulo.application.util.CachedValue;
+import consulo.application.util.CachedValueProvider;
+import consulo.application.util.CachedValuesManager;
+import consulo.application.util.matcher.PlainPrefixMatcher;
+import consulo.codeEditor.Editor;
+import consulo.component.extension.ExtensionPointName;
+import consulo.component.util.ModificationTracker;
+import consulo.index.io.ID;
+import consulo.language.pattern.PlatformPatterns;
+import consulo.language.pattern.PsiElementPattern;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiFile;
+import consulo.language.psi.PsiManager;
+import consulo.language.psi.PsiModificationTracker;
+import consulo.language.psi.PsiRecursiveElementVisitor;
+import consulo.language.psi.PsiWhiteSpace;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.stub.FileBasedIndex;
+import consulo.language.psi.stub.FileContent;
+import consulo.language.psi.stub.StubIndexKey;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.project.Project;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.dataholder.Key;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import de.espend.idea.php.annotation.AnnotationStubIndex;
 import de.espend.idea.php.annotation.AnnotationUsageIndex;
 import de.espend.idea.php.annotation.ApplicationSettings;
-import de.espend.idea.php.annotation.dict.*;
-import de.espend.idea.php.annotation.extension.*;
+import de.espend.idea.php.annotation.dict.AnnotationTarget;
+import de.espend.idea.php.annotation.dict.PhpAnnotation;
+import de.espend.idea.php.annotation.dict.PhpDocCommentAnnotation;
+import de.espend.idea.php.annotation.dict.PhpDocTagAnnotation;
+import de.espend.idea.php.annotation.dict.UseAliasOption;
+import de.espend.idea.php.annotation.extension.PhpAnnotationCompletionProvider;
+import de.espend.idea.php.annotation.extension.PhpAnnotationDocTagAnnotator;
+import de.espend.idea.php.annotation.extension.PhpAnnotationDocTagGotoHandler;
+import de.espend.idea.php.annotation.extension.PhpAnnotationGlobalNamespacesLoader;
+import de.espend.idea.php.annotation.extension.PhpAnnotationReferenceProvider;
+import de.espend.idea.php.annotation.extension.PhpAnnotationUseAlias;
+import de.espend.idea.php.annotation.extension.PhpAnnotationVirtualProperties;
 import de.espend.idea.php.annotation.extension.parameter.AnnotationGlobalNamespacesLoaderParameter;
 import de.espend.idea.php.annotation.inspection.AnnotationInspectionUtil;
 import de.espend.idea.php.annotation.pattern.AnnotationPattern;
@@ -51,6 +63,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.text.MessageFormat;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -358,8 +371,7 @@ public class AnnotationUtil {
         return AnnotationInspectionUtil.getClassFqnString(namespaceForDocIdentifier, new AnnotationInspectionUtil.LazyNamespaceImportResolver(psiElement));
     }
 
-    public static class CollectProjectUniqueKeys implements Processor<String> {
-
+    public static class CollectProjectUniqueKeys implements Predicate<String> {
         final Project project;
         final ID id;
 
@@ -372,7 +384,7 @@ public class AnnotationUtil {
         }
 
         @Override
-        public boolean process(String s) {
+        public boolean test(String s) {
             this.stringSet.add(s);
             return true;
         }
