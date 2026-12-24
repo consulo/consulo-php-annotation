@@ -24,6 +24,7 @@ import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.intention.HighPriorityAction;
 import consulo.language.editor.intention.IntentionMetaData;
 import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiDirectory;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
@@ -68,6 +69,16 @@ public class DoctrineOrmRepositoryIntention extends PsiElementBaseIntentionActio
 
         PhpClass phpClass = getScopedPhpClass(element);
         return phpClass != null && DoctrineUtil.hasCreateRepositoryClassSupport(phpClass);
+    }
+
+    @Override
+    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+        return IntentionPreviewInfo.EMPTY;
+    }
+
+    @Override
+    public IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
+        return IntentionPreviewInfo.EMPTY;
     }
 
     @Override
