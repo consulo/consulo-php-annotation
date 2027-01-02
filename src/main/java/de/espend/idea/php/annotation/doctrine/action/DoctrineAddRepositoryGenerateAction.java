@@ -46,7 +46,7 @@ public class DoctrineAddRepositoryGenerateAction extends CodeInsightAction {
 
             PsiElement firstChild = phpClass.getFirstChild();
             if (firstChild != null) {
-                new DoctrineOrmRepositoryIntention().invoke(project, editor, firstChild);
+                new DoctrineOrmRepositoryIntention().createRepository(project, editor, firstChild);
             }
         };
     }
@@ -59,7 +59,7 @@ public class DoctrineAddRepositoryGenerateAction extends CodeInsightAction {
         }
 
         PsiElement firstChild = phpClass.getFirstChild();
-        return firstChild != null && new DoctrineOrmRepositoryIntention().isAvailable(project, editor, firstChild);
+        return firstChild != null && new DoctrineOrmRepositoryIntention().canCreateRepository(project, firstChild);
     }
 
     private static @Nullable PhpClass getPhpClassOnValidScope(Editor editor, PsiFile file) {

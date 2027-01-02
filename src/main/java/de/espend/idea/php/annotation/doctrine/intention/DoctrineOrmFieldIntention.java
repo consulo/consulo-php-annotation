@@ -1,23 +1,27 @@
 package de.espend.idea.php.annotation.doctrine.intention;
 
+import com.jetbrains.php.lang.PhpFileType;
 import com.jetbrains.php.lang.PhpLanguage;
 import com.jetbrains.php.lang.documentation.phpdoc.psi.PhpDocComment;
 import com.jetbrains.php.lang.parser.PhpElementTypes;
 import com.jetbrains.php.lang.psi.elements.Field;
 import com.jetbrains.php.lang.psi.elements.PhpPsiElement;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.component.util.Iconable;
+import consulo.language.Language;
 import consulo.language.ast.ASTNode;
+import consulo.language.editor.intention.ElementIntentionTool;
 import consulo.language.editor.intention.HighPriorityAction;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiWhiteSpace;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
+import consulo.php.annotation.intention.localize.PhpAnnotationIntentionLocalize;
 import consulo.project.Project;
 import consulo.ui.image.Image;
 import de.espend.idea.php.annotation.doctrine.util.DoctrineUtil;
@@ -25,42 +29,75 @@ import de.espend.idea.php.annotation.icon.PhpAnnotationIconGroup;
 import de.espend.idea.php.annotation.util.PhpDocUtil;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * Intention: "private $id<carpet>;"
  *
  * @author Daniel Espendiller <daniel@espendiller.net>
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "PhpAnnotations.DoctrineOrmFieldIntention", fileExtensions = "php", categories = "PHP")
-public class DoctrineOrmFieldIntention extends PsiElementBaseIntentionAction implements Iconable, HighPriorityAction {
+public class DoctrineOrmFieldIntention extends ElementIntentionTool implements Iconable, HighPriorityAction {
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement element) {
+    public String getId() {
+        return "PhpAnnotations.DoctrineOrmFieldIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PhpLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PhpAnnotationIntentionLocalize.doctrineOrmFieldDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PhpFileType.INSTANCE,
+            PhpAnnotationIntentionLocalize.doctrineOrmFieldBefore(),
+            PhpAnnotationIntentionLocalize.doctrineOrmFieldAfter()
+        ));
+    }
+
+    @Override
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
+        Project project = context.project();
         // was plugin.xml <language>PHP</language>
         if (!element.getLanguage().isKindOf(PhpLanguage.INSTANCE)) {
-            return false;
+            return null;
         }
 
         if (!DoctrineUtil.isDoctrineOrmInVendor(project)) {
-            return false;
+            return null;
         }
 
-        Field context = getFieldContext(element);
-        return context != null && !DoctrineUtil.isOrmColumnProperty(context);
+        Field field = getFieldContext(element);
+        return field != null && !DoctrineUtil.isOrmColumnProperty(field) ? getName() : null;
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement psiElement) throws IncorrectOperationException {
-        Field context = getFieldContext(psiElement);
+    protected void applyFix(IntentionContext context, PsiElement psiElement) {
+        Editor editor = context.editor();
+        Field field = getFieldContext(psiElement);
         PsiFile containingFile = psiElement.getContainingFile();
-        if (context != null && containingFile != null) {
-            DoctrineUtil.importOrmUseAliasIfNotExists(context);
-            PhpDocUtil.addPropertyOrmDocs(context, editor.getDocument(), containingFile);
+        if (field != null && containingFile != null) {
+            DoctrineUtil.importOrmUseAliasIfNotExists(field);
+            PhpDocUtil.addPropertyOrmDocs(field, editor.getDocument(), containingFile);
         }
     }
 
     @Override
-    public LocalizeValue getText() {
-        return LocalizeValue.localizeTODO("Add Doctrine column");
+    public LocalizeValue getName() {
+        return PhpAnnotationIntentionLocalize.doctrineOrmFieldName();
     }
 
     private static @Nullable Field getFieldContext(PsiElement element) {

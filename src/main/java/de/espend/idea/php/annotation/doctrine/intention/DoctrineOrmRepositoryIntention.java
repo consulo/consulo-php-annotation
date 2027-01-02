@@ -1,7 +1,7 @@
 package de.espend.idea.php.annotation.doctrine.intention;
 
-import consulo.navigation.NavigationRunner;
 import com.jetbrains.php.codeInsight.PhpCodeInsightUtil;
+import com.jetbrains.php.lang.PhpFileType;
 import com.jetbrains.php.lang.PhpLanguage;
 import com.jetbrains.php.lang.documentation.phpdoc.parser.PhpDocElementTypes;
 import com.jetbrains.php.lang.documentation.phpdoc.psi.PhpDocComment;
@@ -9,6 +9,7 @@ import com.jetbrains.php.lang.documentation.phpdoc.psi.tags.PhpDocTag;
 import com.jetbrains.php.lang.psi.elements.PhpAttribute;
 import com.jetbrains.php.lang.psi.elements.PhpClass;
 import com.jetbrains.php.lang.psi.elements.PhpPsiElement;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.Application;
 import consulo.codeEditor.Editor;
@@ -17,22 +18,25 @@ import consulo.fileEditor.FileEditorManager;
 import consulo.fileTemplate.FileTemplate;
 import consulo.fileTemplate.FileTemplateManager;
 import consulo.fileTemplate.FileTemplateUtil;
+import consulo.language.Language;
 import consulo.language.ast.ASTNode;
 import consulo.language.editor.hint.HintManager;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
+import consulo.language.editor.intention.ElementIntentionTool;
 import consulo.language.editor.intention.HighPriorityAction;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiDirectory;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
+import consulo.navigation.NavigationRunner;
 import consulo.navigation.OpenFileDescriptorFactory;
+import consulo.php.annotation.intention.localize.PhpAnnotationIntentionLocalize;
 import consulo.project.Project;
 import consulo.ui.image.Image;
 import consulo.virtualFileSystem.VirtualFile;
@@ -48,16 +52,51 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 /**
  * @author Daniel Espendiller <daniel@espendiller.net>
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "PhpAnnotations.DoctrineOrmRepositoryIntention", fileExtensions = "php", categories = "PHP")
-public class DoctrineOrmRepositoryIntention extends PsiElementBaseIntentionAction implements LocalQuickFix, Iconable, HighPriorityAction {
+public class DoctrineOrmRepositoryIntention extends ElementIntentionTool implements LocalQuickFix, Iconable, HighPriorityAction {
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement element) {
+    public String getId() {
+        return "PhpAnnotations.DoctrineOrmRepositoryIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PhpLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PhpAnnotationIntentionLocalize.doctrineOrmRepositoryDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PhpFileType.INSTANCE,
+            PhpAnnotationIntentionLocalize.doctrineOrmRepositoryBefore(),
+            PhpAnnotationIntentionLocalize.doctrineOrmRepositoryAfter()
+        ));
+    }
+
+    @Override
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
+        return canCreateRepository(context.project(), element) ? getName() : null;
+    }
+
+    @RequiredReadAction
+    public boolean canCreateRepository(Project project, PsiElement element) {
         // was plugin.xml <language>PHP</language>
         if (!element.getLanguage().isKindOf(PhpLanguage.INSTANCE)) {
             return false;
@@ -72,7 +111,7 @@ public class DoctrineOrmRepositoryIntention extends PsiElementBaseIntentionActio
     }
 
     @Override
-    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+    protected IntentionPreviewInfo generatePreview(IntentionContext previewContext) {
         return IntentionPreviewInfo.EMPTY;
     }
 
@@ -82,11 +121,13 @@ public class DoctrineOrmRepositoryIntention extends PsiElementBaseIntentionActio
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement element) throws IncorrectOperationException {
-        doInvoke(project, editor, element);
+    protected void applyFix(IntentionContext context, PsiElement element) {
+        Project project = context.project();
+        Editor editor = context.editor();
+        createRepository(project, editor, element);
     }
 
-    private void doInvoke(Project project, @Nullable Editor editor, PsiElement element) {
+    public void createRepository(Project project, @Nullable Editor editor, PsiElement element) {
         PhpClass phpClass = getScopedPhpClass(element);
         if (phpClass == null) {
             return;
@@ -245,11 +286,6 @@ public class DoctrineOrmRepositoryIntention extends PsiElementBaseIntentionActio
     }
 
     @Override
-    public LocalizeValue getName() {
-        return getText();
-    }
-
-    @Override
     public void applyFix(Project project, ProblemDescriptor descriptor) {
         PsiElement psiElement = descriptor.getPsiElement();
         if (psiElement == null) {
@@ -261,12 +297,12 @@ public class DoctrineOrmRepositoryIntention extends PsiElementBaseIntentionActio
             return;
         }
 
-        doInvoke(project, null, containingFile);
+        createRepository(project, null, containingFile);
     }
 
     @Override
-    public LocalizeValue getText() {
-        return LocalizeValue.localizeTODO("Add Doctrine repository");
+    public LocalizeValue getName() {
+        return PhpAnnotationIntentionLocalize.doctrineOrmRepositoryName();
     }
 
     @Override

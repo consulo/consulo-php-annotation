@@ -1,0 +1,4 @@
+doctrine.orm.field.name:
+    text: Add Doctrine column
+doctrine.orm.repository.name:
+    text: Add Doctrine repository

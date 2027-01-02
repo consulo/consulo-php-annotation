@@ -1,21 +1,21 @@
 package de.espend.idea.php.annotation.inspection;
 
-import consulo.language.editor.hint.HintManager;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
-import consulo.language.editor.WriteCommandAction;
-import consulo.codeEditor.Editor;
-import consulo.project.Project;
-import consulo.ui.ex.popup.JBPopup;
-import consulo.ui.ex.popup.JBPopupFactory;
-import consulo.localize.LocalizeValue;
-import consulo.util.lang.Pair;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
 import com.jetbrains.php.codeInsight.PhpCodeInsightUtil;
 import com.jetbrains.php.lang.documentation.phpdoc.psi.tags.PhpDocTag;
 import com.jetbrains.php.lang.psi.elements.PhpClass;
 import com.jetbrains.php.lang.psi.elements.PhpPsiElement;
 import com.jetbrains.php.refactoring.PhpAliasImporter;
+import consulo.codeEditor.Editor;
+import consulo.language.editor.WriteCommandAction;
+import consulo.language.editor.hint.HintManager;
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiFile;
+import consulo.localize.LocalizeValue;
+import consulo.project.Project;
+import consulo.ui.ex.popup.JBPopup;
+import consulo.ui.ex.popup.JBPopupFactory;
+import consulo.util.lang.Pair;
 import de.espend.idea.php.annotation.util.PhpElementsUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 /**
  * @author Daniel Espendiller <daniel@espendiller.net>
  */
-public class ImportUseForAnnotationQuickFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+public class ImportUseForAnnotationQuickFix extends EditorQuickFixOnPsiElement {
     private final Collection<Pair<String, @Nullable String>> myClasses;
 
     ImportUseForAnnotationQuickFix(PhpDocTag phpDocTag, Collection<Pair<String, @Nullable String>> classes) {
